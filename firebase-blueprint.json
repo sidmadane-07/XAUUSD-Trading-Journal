@@ -1,0 +1,274 @@
+{
+  "entities": {
+    "TraderSettings": {
+      "title": "TraderSettings",
+      "description": "User-configurable trading parameters for XAUUSD calculations and monthly reporting.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "contractSizeOz": {
+          "type": "number",
+          "description": "XAUUSD contract size in troy ounces per standard lot (default 100.0)."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Account settlement currency (default USD)."
+        },
+        "autoMonthlyPdf": {
+          "type": "boolean",
+          "description": "Whether monthly PDF reports are automatically archived."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "contractSizeOz",
+        "currency",
+        "autoMonthlyPdf",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GoldTrade": {
+      "title": "GoldTrade",
+      "description": "A recorded XAUUSD Forex Gold trade entry with automatic P/L, risk, and risk-reward metrics.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "pair": {
+          "type": "string",
+          "enum": ["XAUUSD"],
+          "description": "Fixed trading pair XAUUSD."
+        },
+        "tradeDate": {
+          "type": "string",
+          "description": "Trade execution date in ISO format yyyy-MM-dd."
+        },
+        "tradeMonth": {
+          "type": "string",
+          "description": "Trade month key in yyyy-MM format for monthly analytics."
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["BUY", "SELL"],
+          "description": "Trade direction."
+        },
+        "entryPrice": {
+          "type": "number",
+          "description": "Entry execution price in USD per ounce."
+        },
+        "exitPrice": {
+          "type": "number",
+          "description": "Exit closing price in USD per ounce."
+        },
+        "stopLossPrice": {
+          "type": "number",
+          "description": "Stop loss price validated against trade direction."
+        },
+        "lotSize": {
+          "type": "number",
+          "description": "Position size in standard lots."
+        },
+        "contractSize": {
+          "type": "number",
+          "description": "Contract size in ounces per lot used at trade time."
+        },
+        "priceDifference": {
+          "type": "number",
+          "description": "Signed price movement based on direction."
+        },
+        "profitLossUsd": {
+          "type": "number",
+          "description": "Signed profit or loss in USD."
+        },
+        "riskUsd": {
+          "type": "number",
+          "description": "Initial risk exposure in USD based on stop loss."
+        },
+        "riskRewardRatio": {
+          "type": "number",
+          "description": "Absolute reward divided by absolute risk."
+        },
+        "resultStatus": {
+          "type": "string",
+          "enum": ["PROFIT", "LOSS"],
+          "description": "User-confirmed trade outcome."
+        },
+        "durationHours": {
+          "type": "integer",
+          "description": "Trade duration hours component."
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "description": "Trade duration minutes component (0-59)."
+        },
+        "totalDurationMinutes": {
+          "type": "integer",
+          "description": "Total trade duration in minutes."
+        },
+        "fingerprint": {
+          "type": "string",
+          "description": "Deterministic duplicate-prevention fingerprint."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional trade setup notes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "pair",
+        "tradeDate",
+        "tradeMonth",
+        "direction",
+        "entryPrice",
+        "exitPrice",
+        "stopLossPrice",
+        "lotSize",
+        "contractSize",
+        "priceDifference",
+        "profitLossUsd",
+        "riskUsd",
+        "riskRewardRatio",
+        "resultStatus",
+        "durationHours",
+        "durationMinutes",
+        "totalDurationMinutes",
+        "fingerprint",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MonthlyReportArchive": {
+      "title": "MonthlyReportArchive",
+      "description": "Archived metadata and performance summary for a generated monthly PDF trading journal.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "yearMonth": {
+          "type": "string",
+          "description": "Report period key in yyyy-MM format."
+        },
+        "monthLabel": {
+          "type": "string",
+          "description": "Formatted month and year display title."
+        },
+        "totalTrades": {
+          "type": "integer",
+          "description": "Total trades in the month."
+        },
+        "winningTrades": {
+          "type": "integer",
+          "description": "Total winning trades in the month."
+        },
+        "losingTrades": {
+          "type": "integer",
+          "description": "Total losing trades in the month."
+        },
+        "winRatePercent": {
+          "type": "number",
+          "description": "Win rate percentage (0-100)."
+        },
+        "grossProfitUsd": {
+          "type": "number",
+          "description": "Total gross profit in USD."
+        },
+        "grossLossUsd": {
+          "type": "number",
+          "description": "Total gross loss magnitude in USD."
+        },
+        "netProfitLossUsd": {
+          "type": "number",
+          "description": "Net profit or loss in USD."
+        },
+        "avgRiskReward": {
+          "type": "number",
+          "description": "Average risk-reward ratio for the month."
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Generated PDF filename."
+        },
+        "autoGenerated": {
+          "type": "boolean",
+          "description": "True if archived automatically at month end."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "yearMonth",
+        "monthLabel",
+        "totalTrades",
+        "winningTrades",
+        "losingTrades",
+        "winRatePercent",
+        "grossProfitUsd",
+        "grossLossUsd",
+        "netProfitLossUsd",
+        "avgRiskReward",
+        "fileName",
+        "autoGenerated",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/settings/{settingsId}": {
+      "schema": {
+        "$ref": "#/entities/TraderSettings"
+      },
+      "description": "Per-user XAUUSD contract size and journaling settings."
+    },
+    "/users/{userId}/trades/{tradeId}": {
+      "schema": {
+        "$ref": "#/entities/GoldTrade"
+      },
+      "description": "Per-user XAUUSD trade history entries."
+    },
+    "/users/{userId}/monthly_reports/{reportId}": {
+      "schema": {
+        "$ref": "#/entities/MonthlyReportArchive"
+      },
+      "description": "Per-user archived monthly PDF report summaries."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Gold Journal Pro",
+  "description": "Smart XAUUSD Gold Forex trading journal with automatic P/L and risk-reward calculations, performance analytics, cloud sync, and monthly PDF reports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

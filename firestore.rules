@@ -1,0 +1,135 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidSettings(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.contractSizeOz is number && data.contractSizeOz > 0 && data.contractSizeOz <= 10000 &&
+             data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 10 &&
+             data.autoMonthlyPdf is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTrade(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.pair is string && data.pair == 'XAUUSD' && data.pair.size() <= 16 &&
+             data.tradeDate is string && data.tradeDate.size() == 10 && data.tradeDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+             data.tradeMonth is string && data.tradeMonth.size() == 7 && data.tradeMonth.matches('^[0-9]{4}-[0-9]{2}$') &&
+             data.direction is string && (data.direction == 'BUY' || data.direction == 'SELL') && data.direction.size() <= 8 &&
+             data.entryPrice is number && data.entryPrice > 0 && data.entryPrice <= 1000000 &&
+             data.exitPrice is number && data.exitPrice > 0 && data.exitPrice <= 1000000 &&
+             data.stopLossPrice is number && data.stopLossPrice > 0 && data.stopLossPrice <= 1000000 &&
+             ((data.direction == 'BUY' && data.stopLossPrice < data.entryPrice) ||
+              (data.direction == 'SELL' && data.stopLossPrice > data.entryPrice)) &&
+             data.lotSize is number && data.lotSize > 0 && data.lotSize <= 10000 &&
+             data.contractSize is number && data.contractSize > 0 && data.contractSize <= 10000 &&
+             data.priceDifference is number && data.priceDifference >= -1000000 && data.priceDifference <= 1000000 &&
+             data.profitLossUsd is number && data.profitLossUsd >= -1000000000 && data.profitLossUsd <= 1000000000 &&
+             data.riskUsd is number && data.riskUsd > 0 && data.riskUsd <= 1000000000 &&
+             data.riskRewardRatio is number && data.riskRewardRatio >= 0 && data.riskRewardRatio <= 10000 &&
+             data.resultStatus is string && (data.resultStatus == 'PROFIT' || data.resultStatus == 'LOSS') && data.resultStatus.size() <= 10 &&
+             data.durationHours is int && data.durationHours >= 0 && data.durationHours <= 10000 &&
+             data.durationMinutes is int && data.durationMinutes >= 0 && data.durationMinutes <= 59 &&
+             data.totalDurationMinutes is int && data.totalDurationMinutes >= 0 && data.totalDurationMinutes <= 600059 &&
+             data.fingerprint is string && data.fingerprint.size() >= 1 && data.fingerprint.size() <= 128 &&
+             (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMonthlyReport(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.yearMonth is string && data.yearMonth.size() == 7 && data.yearMonth.matches('^[0-9]{4}-[0-9]{2}$') &&
+             data.monthLabel is string && data.monthLabel.size() >= 1 && data.monthLabel.size() <= 40 &&
+             data.totalTrades is int && data.totalTrades >= 0 && data.totalTrades <= 1000000 &&
+             data.winningTrades is int && data.winningTrades >= 0 && data.winningTrades <= 1000000 &&
+             data.losingTrades is int && data.losingTrades >= 0 && data.losingTrades <= 1000000 &&
+             data.winRatePercent is number && data.winRatePercent >= 0 && data.winRatePercent <= 100 &&
+             data.grossProfitUsd is number && data.grossProfitUsd >= 0 && data.grossProfitUsd <= 1000000000 &&
+             data.grossLossUsd is number && data.grossLossUsd >= 0 && data.grossLossUsd <= 1000000000 &&
+             data.netProfitLossUsd is number && data.netProfitLossUsd >= -1000000000 && data.netProfitLossUsd <= 1000000000 &&
+             data.avgRiskReward is number && data.avgRiskReward >= 0 && data.avgRiskReward <= 10000 &&
+             data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 128 &&
+             data.autoGenerated is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/settings/{settingsId} {
+      allow get: if isOwner(userId) && isValidId(settingsId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(settingsId) &&
+                       incoming().keys().hasAll(['userId', 'contractSizeOz', 'currency', 'autoMonthlyPdf', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'contractSizeOz', 'currency', 'autoMonthlyPdf', 'createdAt', 'updatedAt']) &&
+                       isValidSettings(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(settingsId) &&
+                       isValidSettings(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['contractSizeOz', 'currency', 'autoMonthlyPdf', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(settingsId);
+    }
+
+    match /users/{userId}/trades/{tradeId} {
+      allow get: if isOwner(userId) && isValidId(tradeId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(tradeId) &&
+                       incoming().keys().hasAll(['userId', 'pair', 'tradeDate', 'tradeMonth', 'direction', 'entryPrice', 'exitPrice', 'stopLossPrice', 'lotSize', 'contractSize', 'priceDifference', 'profitLossUsd', 'riskUsd', 'riskRewardRatio', 'resultStatus', 'durationHours', 'durationMinutes', 'totalDurationMinutes', 'fingerprint', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'pair', 'tradeDate', 'tradeMonth', 'direction', 'entryPrice', 'exitPrice', 'stopLossPrice', 'lotSize', 'contractSize', 'priceDifference', 'profitLossUsd', 'riskUsd', 'riskRewardRatio', 'resultStatus', 'durationHours', 'durationMinutes', 'totalDurationMinutes', 'fingerprint', 'notes', 'createdAt', 'updatedAt']) &&
+                       isValidTrade(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(tradeId) &&
+                       isValidTrade(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['tradeDate', 'tradeMonth', 'direction', 'entryPrice', 'exitPrice', 'stopLossPrice', 'lotSize', 'contractSize', 'priceDifference', 'profitLossUsd', 'riskUsd', 'riskRewardRatio', 'resultStatus', 'durationHours', 'durationMinutes', 'totalDurationMinutes', 'fingerprint', 'notes', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(tradeId);
+    }
+
+    match /users/{userId}/monthly_reports/{reportId} {
+      allow get: if isOwner(userId) && isValidId(reportId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(reportId) &&
+                       incoming().keys().hasAll(['userId', 'yearMonth', 'monthLabel', 'totalTrades', 'winningTrades', 'losingTrades', 'winRatePercent', 'grossProfitUsd', 'grossLossUsd', 'netProfitLossUsd', 'avgRiskReward', 'fileName', 'autoGenerated', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'yearMonth', 'monthLabel', 'totalTrades', 'winningTrades', 'losingTrades', 'winRatePercent', 'grossProfitUsd', 'grossLossUsd', 'netProfitLossUsd', 'avgRiskReward', 'fileName', 'autoGenerated', 'createdAt', 'updatedAt']) &&
+                       isValidMonthlyReport(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(reportId) &&
+                       isValidMonthlyReport(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['monthLabel', 'totalTrades', 'winningTrades', 'losingTrades', 'winRatePercent', 'grossProfitUsd', 'grossLossUsd', 'netProfitLossUsd', 'avgRiskReward', 'fileName', 'autoGenerated', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(reportId);
+    }
+  }
+}
